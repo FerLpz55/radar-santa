@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchCityPhotoClient } from './clientApi';
 import type { CityPhoto, CzmlStop } from './types';
 
-const PHOTO_CACHE_KEY = 'radar-santa:photos:v1';
+const PHOTO_CACHE_KEY = 'radar-santa:photos:v2';
 const PHOTO_TTL_MS = 24 * 60 * 60_000;
 const MAX_CACHED_PHOTOS = 60;
 
@@ -92,9 +92,11 @@ export function useCityPhotos(stops: CzmlStop[], selectedStop?: CzmlStop | null)
 
       fetchCityPhotoClient(key)
         .then((photo) => {
-          if (photo.imageUrl || photo.extract) {
+          if (photo.imageUrl) {
             memoryCache.set(key, photo);
             persistPhoto(key, photo);
+          } else if (photo.extract) {
+            memoryCache.set(key, photo);
           }
           if (!cancelled) {
             setPhotos((prev) => ({ ...prev, [key]: photo }));

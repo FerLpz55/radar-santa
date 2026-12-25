@@ -157,6 +157,18 @@ async function fetchWikiSummaryCors(
   }
 }
 
+function pickPhotoUrl(summary: WikiSummary | null): string | null {
+  if (!summary) return null;
+  const candidates = [summary.thumbnail?.source, summary.originalimage?.source].filter(
+    (u): u is string => typeof u === 'string' && u.startsWith('https://')
+  );
+  // Prefer real photographs over SVG flags, locator maps, or coats of arms
+  const realPhoto = candidates.find(
+    (u) => !/(\.svg|flag_of|coat_of_arms|locator|location_map|arrondissements)/i.test(u)
+  );
+  return realPhoto ?? candidates[0] ?? null;
+}
+
 /**
  * Fetches real city photographs and geographic summaries directly from Wikipedia's
  * CORS-enabled REST API (`Access-Control-Allow-Origin: *`), requiring zero backend server.
@@ -165,42 +177,31 @@ export async function fetchCityPhotoClient(rawTitle: string): Promise<CityPhoto>
   const key = rawTitle.trim();
   const shortTitle = key.split(',')[0].trim();
 
-  // Fetch Spanish summary first (1 request) — if it's a valid geographic place with a photo, skip English!
-  const rawEs = await fetchWikiSummaryCors('es', shortTitle);
-  const esSummary = rawEs?.coordinates ? rawEs : null;
-  const esImage = esSummary?.thumbnail?.source ?? esSummary?.originalimage?.source ?? null;
-
-  if (esSummary && esImage && esSummary.extract) {
-    return {
-      key,
-      title: esSummary.title ?? key.replace(/_/g, ' '),
-      description: esSummary.description ?? '',
-      extract: esSummary.extract,
-      imageUrl: esImage,
-      pageUrl: esSummary.content_urls?.desktop?.page ?? null,
-    };
+  // NORAD's wikiTitle matches en.wikipedia.org directly (1 request, real city photo)
+  let enSummary = await fetchWikiSummaryCors('en', key);
+  if (!enSummary && shortTitle !== key) {
+    enSummary = await fetchWikiSummaryCors('en', shortTitle);
   }
+  const enImage = pickPhotoUrl(enSummary);
 
-  let summary = await fetchWikiSummaryCors('en', key);
-  if (!summary && shortTitle !== key) {
-    summary = await fetchWikiSummaryCors('en', shortTitle);
+  // Only query es.wikipedia.org if we need a Spanish summary/fallback photo
+  let esSummary: WikiSummary | null = null;
+  let esImage: string | null = null;
+  if (!enImage || !enSummary?.extract) {
+    const rawEs = await fetchWikiSummaryCors('es', shortTitle);
+    esSummary = rawEs?.coordinates ? rawEs : null;
+    esImage = pickPhotoUrl(esSummary);
   }
-
-  const imageUrl =
-    esImage ??
-    summary?.thumbnail?.source ??
-    summary?.originalimage?.source ??
-    null;
 
   return {
     key,
-    title: esSummary?.title ?? summary?.title ?? key.replace(/_/g, ' '),
-    description: esSummary?.description ?? summary?.description ?? '',
-    extract: esSummary?.extract ?? summary?.extract ?? '',
-    imageUrl,
+    title: enSummary?.title ?? esSummary?.title ?? key.replace(/_/g, ' '),
+    description: enSummary?.description ?? esSummary?.description ?? '',
+    extract: enSummary?.extract ?? esSummary?.extract ?? '',
+    imageUrl: enImage ?? esImage ?? null,
     pageUrl:
+      enSummary?.content_urls?.desktop?.page ??
       esSummary?.content_urls?.desktop?.page ??
-      summary?.content_urls?.desktop?.page ??
       null,
   };
 }

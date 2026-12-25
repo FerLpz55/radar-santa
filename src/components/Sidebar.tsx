@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CornerDownRight, ExternalLink, Gift, Navigation } from 'lucide-react';
 import type { CityPhoto, CzmlStop, SantaTelemetryState } from '../telemetry/types';
 
@@ -39,6 +40,9 @@ export function Sidebar({
 }: SidebarProps) {
   const activeStop = selectedStop ?? recentStops[0] ?? null;
   const photo = getPhoto(activeStop);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const heroImageUrl =
+    photo?.imageUrl && photo.imageUrl !== failedImageUrl ? photo.imageUrl : null;
   const { city, country } = splitName(activeStop?.name ?? telemetry.lastSeen);
   const nextParts = splitName(telemetry.headingFor);
   const progressPct = Math.min(100, Math.max(0, telemetry.progress * 100));
@@ -50,8 +54,15 @@ export function Sidebar({
       aria-label="Última parada y lugares visitados"
     >
       <div className="sidebar-hero">
-        {photo?.imageUrl ? (
-          <img src={photo.imageUrl} alt={activeStop?.name ?? telemetry.lastSeen} />
+        {heroImageUrl ? (
+          <img
+            key={heroImageUrl}
+            src={heroImageUrl}
+            alt={activeStop?.name ?? telemetry.lastSeen}
+            referrerPolicy="no-referrer"
+            decoding="async"
+            onError={() => setFailedImageUrl(heroImageUrl)}
+          />
         ) : (
           <div className="sidebar-hero-fallback" aria-hidden="true" />
         )}
