@@ -115,6 +115,8 @@ export function SantaGlobe({
   const lastRouteUpdateRef = useRef<number>(0);
   const wasFollowingRef = useRef<boolean>(followSanta);
   const cameraBearingRef = useRef<number>(0);
+  const headingRef = useRef<number>(telemetry.heading);
+  const targetHeadingRef = useRef<number>(telemetry.heading);
   const glideRef = useRef<{
     fromLng: number;
     fromLat: number;
@@ -383,6 +385,14 @@ export function SantaGlobe({
         const lng = g.fromLng + dLng * t;
         const lat = g.fromLat + (g.toLat - g.fromLat) * t;
         marker.setLngLat([lng, lat]);
+
+        // Smooth shortest-angle heading & compensate for map bearing so arrow always matches flight path
+        const hDiff = ((targetHeadingRef.current - headingRef.current + 540) % 360) - 180;
+        headingRef.current = (headingRef.current + hDiff * 0.16 + 360) % 360;
+        if (arrowRef.current) {
+          const screenAngle = headingRef.current - map.getBearing();
+          arrowRef.current.style.transform = `rotate(${screenAngle.toFixed(1)}deg)`;
+        }
       }
       rafId = window.requestAnimationFrame(animateMarker);
     };
@@ -458,9 +468,7 @@ export function SantaGlobe({
       };
     }
 
-    if (arrowRef.current) {
-      arrowRef.current.style.transform = `rotate(${Math.round(telemetry.heading)}deg)`;
-    }
+    targetHeadingRef.current = telemetry.heading;
 
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
