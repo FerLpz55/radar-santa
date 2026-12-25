@@ -10,7 +10,7 @@ customHeaders:
   - pattern: '/index.html'
     headers:
       - key: 'Cache-Control'
-        value: 'no-store, no-cache, must-revalidate, proxy-revalidate'
+        value: 'public, max-age=60, must-revalidate'
   - pattern: '/assets/**/*'
     headers:
       - key: 'Cache-Control'

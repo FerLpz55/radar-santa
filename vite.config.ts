@@ -8,7 +8,12 @@ export default defineConfig({
     port: 5173,
     open: false,
   },
+  esbuild: {
+    legalComments: 'none',
+  },
   build: {
+    sourcemap: false,
+    reportCompressedSize: false,
     rollupOptions: {
       output: {
         manualChunks: {
