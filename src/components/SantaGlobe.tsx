@@ -150,6 +150,10 @@ export function SantaGlobe({
       zoom: 4.8,
       pitch: 52,
       bearing: 0,
+      maxPitch: 75,
+      dragRotate: true,
+      pitchWithRotate: true,
+      touchPitch: true,
       attributionControl: false,
       fadeDuration: 0,
       maxTileCacheSize: 48,
@@ -171,8 +175,13 @@ export function SantaGlobe({
 
     const disableFollow = () => onInteractRef.current();
     map.on('dragstart', disableFollow);
+    map.on('rotatestart', disableFollow);
+    map.on('pitchstart', disableFollow);
     map.on('wheel', disableFollow);
     map.on('touchstart', disableFollow);
+    map.on('rotateend', () => {
+      cameraBearingRef.current = map.getBearing();
+    });
 
     map.on('load', () => {
       try {
