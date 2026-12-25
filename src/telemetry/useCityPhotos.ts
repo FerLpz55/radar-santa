@@ -77,20 +77,30 @@ export function useCityPhotos(stops: CzmlStop[], selectedStop?: CzmlStop | null)
     return init;
   });
 
+  const heroStop = stops[0] ?? null;
+  const heroKey = heroStop ? getStopKey(heroStop) : '';
+  const heroName = heroStop?.name ?? '';
+  const selectedKey = selectedStop ? getStopKey(selectedStop) : '';
+  const selectedName = selectedStop?.name ?? '';
+
   useEffect(() => {
     let cancelled = false;
-    const targets: CzmlStop[] = [];
-    if (stops[0]) targets.push(stops[0]);
-    if (selectedStop && getStopKey(selectedStop) !== (stops[0] ? getStopKey(stops[0]) : '')) {
-      targets.push(selectedStop);
+    const targets: Array<{ key: string; fallbackName: string }> = [];
+    if (heroKey) targets.push({ key: heroKey, fallbackName: heroName });
+    if (selectedKey && selectedKey !== heroKey) {
+      targets.push({ key: selectedKey, fallbackName: selectedName });
     }
 
-    for (const stop of targets) {
-      const key = getStopKey(stop);
-      if (memoryCache.has(key) || inflight.has(key)) continue;
+    for (const { key, fallbackName } of targets) {
+      if (memoryCache.has(key)) {
+        const cached = memoryCache.get(key)!;
+        setPhotos((prev) => (prev[key] ? prev : { ...prev, [key]: cached }));
+        continue;
+      }
+      if (inflight.has(key)) continue;
       inflight.add(key);
 
-      fetchCityPhotoClient(key)
+      fetchCityPhotoClient(key, fallbackName)
         .then((photo) => {
           if (photo.imageUrl) {
             memoryCache.set(key, photo);
@@ -113,7 +123,7 @@ export function useCityPhotos(stops: CzmlStop[], selectedStop?: CzmlStop | null)
     return () => {
       cancelled = true;
     };
-  }, [stops, selectedStop]);
+  }, [heroKey, heroName, selectedKey, selectedName]);
 
   const getPhoto = (stop: CzmlStop | null): CityPhoto | null => {
     if (!stop) return null;

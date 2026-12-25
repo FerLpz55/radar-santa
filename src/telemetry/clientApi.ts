@@ -173,29 +173,48 @@ function pickPhotoUrl(summary: WikiSummary | null): string | null {
  * Fetches real city photographs and geographic summaries directly from Wikipedia's
  * CORS-enabled REST API (`Access-Control-Allow-Origin: *`), requiring zero backend server.
  */
-export async function fetchCityPhotoClient(rawTitle: string): Promise<CityPhoto> {
+export async function fetchCityPhotoClient(
+  rawTitle: string,
+  fallbackName?: string
+): Promise<CityPhoto> {
   const key = rawTitle.trim();
   const shortTitle = key.split(',')[0].trim();
+  const fallbackCity = fallbackName?.split(',')[0]?.trim();
+  const fallbackCityRegion = fallbackName
+    ?.split(',')
+    .slice(0, 2)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(', ');
 
-  // NORAD's wikiTitle matches en.wikipedia.org directly (1 request, real city photo)
-  let enSummary = await fetchWikiSummaryCors('en', key);
-  if (!enSummary && shortTitle !== key) {
-    enSummary = await fetchWikiSummaryCors('en', shortTitle);
+  // Build ordered unique candidate titles (handles NORAD URL typos like "Clevelandd" -> "Cleveland, Ohio")
+  const enCandidates = Array.from(
+    new Set([key, shortTitle, fallbackCityRegion, fallbackCity].filter((v): v is string => Boolean(v)))
+  );
+
+  let enSummary: WikiSummary | null = null;
+  for (const candidate of enCandidates) {
+    const res = await fetchWikiSummaryCors('en', candidate);
+    if (res && (pickPhotoUrl(res) || res.extract)) {
+      enSummary = res;
+      break;
+    }
   }
   const enImage = pickPhotoUrl(enSummary);
 
-  // Only query es.wikipedia.org if we need a Spanish summary/fallback photo
+  // Only query es.wikipedia.org if we still need a photo or summary
   let esSummary: WikiSummary | null = null;
   let esImage: string | null = null;
   if (!enImage || !enSummary?.extract) {
-    const rawEs = await fetchWikiSummaryCors('es', shortTitle);
+    const esTitle = fallbackCity || shortTitle;
+    const rawEs = await fetchWikiSummaryCors('es', esTitle);
     esSummary = rawEs?.coordinates ? rawEs : null;
     esImage = pickPhotoUrl(esSummary);
   }
 
   return {
     key,
-    title: enSummary?.title ?? esSummary?.title ?? key.replace(/_/g, ' '),
+    title: enSummary?.title ?? esSummary?.title ?? fallbackName ?? key.replace(/_/g, ' '),
     description: enSummary?.description ?? esSummary?.description ?? '',
     extract: enSummary?.extract ?? esSummary?.extract ?? '',
     imageUrl: enImage ?? esImage ?? null,
