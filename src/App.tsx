@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { SantaGlobe } from './components/SantaGlobe';
 import { useSantaTelemetry } from './telemetry/useSantaTelemetry';
 import { useCityPhotos } from './telemetry/useCityPhotos';
+import { holidayMusic } from './audio/holidayMusic';
 import type { CzmlStop } from './telemetry/types';
 
 export function App() {
@@ -13,6 +14,15 @@ export function App() {
   const [followSanta, setFollowSanta] = useState(true);
   const [selectedStop, setSelectedStop] = useState<CzmlStop | null>(null);
   const [focusStop, setFocusStop] = useState<CzmlStop | null>(null);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+
+  useEffect(() => {
+    return () => holidayMusic.stop();
+  }, []);
+
+  const handleToggleMusic = useCallback(() => {
+    setMusicPlaying(holidayMusic.toggle());
+  }, []);
 
   const recentStops = useMemo(
     () => [...telemetry.visitedStops].reverse().slice(0, 10),
@@ -44,8 +54,10 @@ export function App() {
       <TopBar
         mobileMenuOpen={mobileMenuOpen}
         followSanta={followSanta}
+        musicPlaying={musicPlaying}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         onCenterSanta={handleReturnToSanta}
+        onToggleMusic={handleToggleMusic}
       />
 
       <main className="workspace">

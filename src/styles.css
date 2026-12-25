@@ -133,6 +133,30 @@ body,
   gap: 10px;
 }
 
+.music-toggle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.music-toggle-btn:hover {
+  background: rgba(19, 78, 42, 0.08);
+  color: var(--pine);
+}
+
+.music-toggle-btn.is-playing {
+  background: rgba(19, 78, 42, 0.12);
+  border-color: rgba(19, 78, 42, 0.35);
+  color: var(--pine);
+}
+
 .live-status {
   display: inline-flex;
   align-items: center;

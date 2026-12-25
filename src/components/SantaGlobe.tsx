@@ -65,6 +65,21 @@ const GLOBE_STYLE: maplibregl.StyleSpecification = {
   ],
 };
 
+function makeGiftSvgDataUrl(): string {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+      <circle cx="18" cy="18" r="15" fill="#fcfbf8" stroke="#d93025" stroke-width="2" />
+      <g transform="translate(8, 8) scale(0.8333)" fill="none" stroke="#d93025" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="8" width="18" height="4" rx="1" />
+        <path d="M12 8v13" />
+        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+        <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+      </g>
+    </svg>
+  `.trim();
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 function makeBeaconElement(): HTMLDivElement {
   const el = document.createElement('div');
   el.className = 'santa-beacon';
@@ -267,26 +282,61 @@ export function SantaGlobe({
         },
       });
 
-      map.on('mouseenter', 'stops-dots', (e) => {
+      const giftImg = new Image(36, 36);
+      giftImg.onload = () => {
+        if (!map.hasImage('stop-gift-red')) {
+          map.addImage('stop-gift-red', giftImg, { pixelRatio: 2 });
+        }
+        if (!map.getLayer('stops-gifts')) {
+          map.addLayer({
+            id: 'stops-gifts',
+            type: 'symbol',
+            source: 'stops',
+            filter: ['in', ['get', 'tier'], ['literal', ['visited', 'recent', 'last']]],
+            layout: {
+              'icon-image': 'stop-gift-red',
+              'icon-size': [
+                'match',
+                ['get', 'tier'],
+                'last', 1.18,
+                'recent', 0.95,
+                0.76,
+              ],
+              'icon-allow-overlap': false,
+              'icon-padding': 2,
+            },
+          });
+        }
+      };
+      giftImg.src = makeGiftSvgDataUrl();
+
+      const handleStopHover = (e: maplibregl.MapLayerMouseEvent) => {
         const feat = e.features?.[0];
         if (!feat || feat.properties?.tier === 'upcoming') return;
         map.getCanvas().style.cursor = 'pointer';
         const coords = (feat.geometry as GeoJSON.Point).coordinates as [number, number];
         const prefix = feat.properties?.tier === 'next' ? 'Próxima parada: ' : '';
         popup.setLngLat(coords).setText(`${prefix}${String(feat.properties?.name ?? '')}`).addTo(map);
-      });
+      };
 
-      map.on('mouseleave', 'stops-dots', () => {
+      const handleStopLeave = () => {
         map.getCanvas().style.cursor = '';
         popup.remove();
-      });
+      };
 
-      map.on('click', 'stops-dots', (e) => {
+      const handleStopClick = (e: maplibregl.MapLayerMouseEvent) => {
         const props = e.features?.[0]?.properties;
         if (!props || props.tier === 'upcoming' || props.tier === 'next') return;
         const stop = stopsLookupRef.current.get(String(props.id ?? ''));
         if (stop) onSelectStopRef.current(stop);
-      });
+      };
+
+      map.on('mouseenter', 'stops-dots', handleStopHover);
+      map.on('mouseleave', 'stops-dots', handleStopLeave);
+      map.on('click', 'stops-dots', handleStopClick);
+      map.on('mouseenter', 'stops-gifts', handleStopHover);
+      map.on('mouseleave', 'stops-gifts', handleStopLeave);
+      map.on('click', 'stops-gifts', handleStopClick);
 
       readyRef.current = true;
     });

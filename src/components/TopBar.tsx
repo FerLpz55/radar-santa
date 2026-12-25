@@ -1,17 +1,21 @@
-import { Menu, Navigation, TreePine, X } from 'lucide-react';
+import { Menu, Navigation, TreePine, Volume2, VolumeX, X } from 'lucide-react';
 
 interface TopBarProps {
   mobileMenuOpen: boolean;
   followSanta: boolean;
+  musicPlaying: boolean;
   onToggleMobileMenu: () => void;
   onCenterSanta: () => void;
+  onToggleMusic: () => void;
 }
 
 export function TopBar({
   mobileMenuOpen,
   followSanta,
+  musicPlaying,
   onToggleMobileMenu,
   onCenterSanta,
+  onToggleMusic,
 }: TopBarProps) {
   return (
     <header className="topbar">
@@ -33,6 +37,17 @@ export function TopBar({
       </div>
 
       <div className="topbar-right">
+        <button
+          type="button"
+          className={`music-toggle-btn ${musicPlaying ? 'is-playing' : ''}`}
+          onClick={onToggleMusic}
+          aria-label={musicPlaying ? 'Silenciar música navideña' : 'Reproducir música navideña'}
+          aria-pressed={musicPlaying}
+          title={musicPlaying ? 'Silenciar música' : 'Música navideña'}
+        >
+          {musicPlaying ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+        </button>
+
         {followSanta ? (
           <span className="live-status" aria-label="Transmisión en vivo activa">
             <span className="live-dot" aria-hidden="true" />
