@@ -4,6 +4,12 @@ export interface CzmlTrackPoint {
   lng: number;
   altFt: number;
   speedKmh: number;
+  x?: number;
+  y?: number;
+  z?: number;
+  vx?: number;
+  vy?: number;
+  vz?: number;
 }
 
 export interface CzmlIntervalLabel {

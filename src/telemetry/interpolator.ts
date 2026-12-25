@@ -1,8 +1,10 @@
+import { ecefToGeodetic } from './czmlParser';
 import type { CzmlStop, RouteStop, SantaTelemetryState, TelemetryPayload } from './types';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const EARTH_RADIUS_KM = 6371;
+const METERS_TO_FEET = 3.28084;
 
 function normalizeLng(lng: number): number {
   let x = ((lng + 180) % 360 + 360) % 360 - 180;
@@ -220,13 +222,66 @@ export function evaluateCzmlTelemetry(
 
   const p0 = track[idx];
   const p1 = track[idx + 1] ?? p0;
-  const dt = Math.max(1, p1.tsMs - p0.tsMs);
-  const t = Math.max(0, Math.min(1, (nowMs - p0.tsMs) / dt));
+  const dtMs = Math.max(1, p1.tsMs - p0.tsMs);
+  const dtSec = dtMs / 1000;
+  const t = Math.max(0, Math.min(1, (nowMs - p0.tsMs) / dtMs));
 
-  const pos = interpolateGreatCircle(p0.lat, p0.lng, p1.lat, p1.lng, t);
-  const heading = computeBearing(p0.lat, p0.lng, p1.lat, p1.lng);
-  const altitudeFt = Math.round(p0.altFt + (p1.altFt - p0.altFt) * t);
-  const speedKmh = Math.round(p0.speedKmh + (p1.speedKmh - p0.speedKmh) * t);
+  let pos: { lat: number; lng: number };
+  let heading: number;
+  let altitudeFt: number;
+  let speedKmh: number;
+
+  if (
+    p0.x !== undefined &&
+    p0.y !== undefined &&
+    p0.z !== undefined &&
+    p0.vx !== undefined &&
+    p0.vy !== undefined &&
+    p0.vz !== undefined &&
+    p1.x !== undefined &&
+    p1.y !== undefined &&
+    p1.z !== undefined &&
+    p1.vx !== undefined &&
+    p1.vy !== undefined &&
+    p1.vz !== undefined
+  ) {
+    // Exact Cubic Hermite ECEF interpolation (matches Cesium/NORAD HERMITE degree 3)
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = -2 * t3 + 3 * t2;
+    const h11 = t3 - t2;
+
+    const x = h00 * p0.x + h10 * dtSec * p0.vx + h01 * p1.x + h11 * dtSec * p1.vx;
+    const y = h00 * p0.y + h10 * dtSec * p0.vy + h01 * p1.y + h11 * dtSec * p1.vy;
+    const z = h00 * p0.z + h10 * dtSec * p0.vz + h01 * p1.z + h11 * dtSec * p1.vz;
+
+    // Derivative for exact instantaneous speed and heading
+    const dh00 = (6 * t2 - 6 * t) / dtSec;
+    const dh10 = 3 * t2 - 4 * t + 1;
+    const dh01 = (-6 * t2 + 6 * t) / dtSec;
+    const dh11 = 3 * t2 - 2 * t;
+
+    const vx = dh00 * p0.x + dh10 * p0.vx + dh01 * p1.x + dh11 * p1.vx;
+    const vy = dh00 * p0.y + dh10 * p0.vy + dh01 * p1.y + dh11 * p1.vy;
+    const vz = dh00 * p0.z + dh10 * p0.vz + dh01 * p1.z + dh11 * p1.vz;
+
+    const geo = ecefToGeodetic(x, y, z);
+    const aheadGeo = ecefToGeodetic(x + vx * 0.1, y + vy * 0.1, z + vz * 0.1);
+    pos = { lat: geo.lat, lng: geo.lng };
+    heading =
+      Math.hypot(vx, vy, vz) > 1
+        ? computeBearing(geo.lat, geo.lng, aheadGeo.lat, aheadGeo.lng)
+        : computeBearing(p0.lat, p0.lng, p1.lat, p1.lng);
+    altitudeFt = Math.round(geo.altMeters * METERS_TO_FEET);
+    speedKmh = Math.round(Math.hypot(vx, vy, vz) * 3.6);
+  } else {
+    pos = interpolateGreatCircle(p0.lat, p0.lng, p1.lat, p1.lng, t);
+    heading = computeBearing(p0.lat, p0.lng, p1.lat, p1.lng);
+    altitudeFt = Math.round(p0.altFt + (p1.altFt - p0.altFt) * t);
+    speedKmh = Math.round(p0.speedKmh + (p1.speedKmh - p0.speedKmh) * t);
+  }
 
   // Gifts delivered from exact linear CZML presents curve
   let giftsDelivered = 0;

@@ -127,14 +127,26 @@ export function parseCzmlChunkPackets(
   if (Number.isFinite(posEpochMs) && vel.length >= 7) {
     for (let i = 0; i + 6 < vel.length; i += 7) {
       const tSec = vel[i];
-      const geo = ecefToGeodetic(vel[i + 1], vel[i + 2], vel[i + 3]);
-      const speedMs = Math.hypot(vel[i + 4], vel[i + 5], vel[i + 6]);
+      const x = vel[i + 1];
+      const y = vel[i + 2];
+      const z = vel[i + 3];
+      const vx = vel[i + 4];
+      const vy = vel[i + 5];
+      const vz = vel[i + 6];
+      const geo = ecefToGeodetic(x, y, z);
+      const speedMs = Math.hypot(vx, vy, vz);
       track.push({
         tsMs: Math.round(posEpochMs + tSec * 1000),
-        lat: Number(geo.lat.toFixed(5)),
-        lng: Number(geo.lng.toFixed(5)),
+        lat: Number(geo.lat.toFixed(6)),
+        lng: Number(geo.lng.toFixed(6)),
         altFt: Math.round(geo.altMeters * METERS_TO_FEET),
         speedKmh: Math.round(speedMs * 3.6),
+        x,
+        y,
+        z,
+        vx,
+        vy,
+        vz,
       });
     }
   }

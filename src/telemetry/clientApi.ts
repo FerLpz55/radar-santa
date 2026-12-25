@@ -80,7 +80,7 @@ function loadJsonp<T>(
   return next;
 }
 
-export async function fetchLiveTelemetryClient(): Promise<TelemetryPayload> {
+export async function fetchLiveTelemetryClient(targetMs = Date.now()): Promise<TelemetryPayload> {
   // 1. Direct browser JSONP (works 100% serverless on AWS Amplify static hosting)
   try {
     const rootPackets = await loadJsonp<RawCzmlPacket[]>(
@@ -89,7 +89,7 @@ export async function fetchLiveTelemetryClient(): Promise<TelemetryPayload> {
       6000
     );
     if (Array.isArray(rootPackets)) {
-      const chosen = selectActiveCzmlChunk(rootPackets, Date.now());
+      const chosen = selectActiveCzmlChunk(rootPackets, targetMs);
       if (chosen) {
         const chunkPackets = await loadJsonp<RawCzmlPacket[]>(
           `${CHUNK_BASE_URL}${chosen.file}`,

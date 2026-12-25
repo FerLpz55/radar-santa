@@ -4,9 +4,9 @@ import { fetchLiveTelemetryClient } from './clientApi';
 import { evaluateCzmlTelemetry } from './interpolator';
 import type { SantaTelemetryState, TelemetryPayload } from './types';
 
-const TELEMETRY_CACHE_KEY = 'radar-santa:telemetry:v1';
-const LIVE_COOLDOWN_MS = 60_000;
-const FALLBACK_COOLDOWN_MS = 300_000;
+const TELEMETRY_CACHE_KEY = 'radar-santa:telemetry:v2';
+const RETRY_COOLDOWN_MS = 15_000;
+const FALLBACK_COOLDOWN_MS = 120_000;
 const TICK_INTERVAL_MS = 1000;
 
 interface CachedTelemetry {
@@ -23,10 +23,11 @@ function readCachedTelemetry(): TelemetryPayload | null {
     const now = Date.now();
     const age = now - parsed.savedAt;
     if (age < 0 || age > 15 * 60_000) return null;
-    if (parsed.payload.mode === 'live-czml' && now < parsed.payload.chunkEndMs - 15_000) {
-      return parsed.payload;
-    }
-    if (parsed.payload.mode === 'fallback' && age < FALLBACK_COOLDOWN_MS) {
+    if (
+      parsed.payload.mode === 'live-czml' &&
+      parsed.payload.track.length >= 2 &&
+      now < parsed.payload.chunkEndMs - 10_000
+    ) {
       return parsed.payload;
     }
     return null;
@@ -36,6 +37,7 @@ function readCachedTelemetry(): TelemetryPayload | null {
 }
 
 function writeCachedTelemetry(payload: TelemetryPayload): void {
+  if (payload.mode !== 'live-czml') return;
   try {
     const entry: CachedTelemetry = { payload, savedAt: Date.now() };
     window.localStorage.setItem(TELEMETRY_CACHE_KEY, JSON.stringify(entry));
@@ -50,33 +52,29 @@ export function useSantaTelemetry() {
     () => initialCached ?? buildFallbackPayload()
   );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const clockOffsetRef = useRef<number>(
-    initialCached ? initialCached.serverTimeMs - Date.now() : 0
-  );
   const fetchingRef = useRef<boolean>(false);
-  const lastFetchAtRef = useRef<number>(initialCached ? Date.now() : 0);
+  const lastAttemptAtRef = useRef<number>(0);
   const chunkEndRef = useRef<number>(payload.chunkEndMs);
   const modeRef = useRef<TelemetryPayload['mode']>(payload.mode);
   chunkEndRef.current = payload.chunkEndMs;
   modeRef.current = payload.mode;
 
-  const fetchTelemetry = useCallback(async (force = false) => {
+  const fetchTelemetry = useCallback(async (force = false, targetMs?: number) => {
     if (fetchingRef.current) return;
     const now = Date.now();
     const cooldown =
-      modeRef.current === 'fallback' ? FALLBACK_COOLDOWN_MS : LIVE_COOLDOWN_MS;
-    if (!force && lastFetchAtRef.current > 0 && now - lastFetchAtRef.current < cooldown) {
+      modeRef.current === 'fallback' ? FALLBACK_COOLDOWN_MS : RETRY_COOLDOWN_MS;
+    if (!force && lastAttemptAtRef.current > 0 && now - lastAttemptAtRef.current < cooldown) {
       return;
     }
 
     fetchingRef.current = true;
-    lastFetchAtRef.current = now;
+    lastAttemptAtRef.current = now;
     try {
-      const data = await fetchLiveTelemetryClient();
+      const data = await fetchLiveTelemetryClient(targetMs ?? now);
       if (data && (data.track?.length >= 2 || data.fallbackStops?.length)) {
-        clockOffsetRef.current = data.serverTimeMs - Date.now();
         setPayload(data);
-        setNowMs(Date.now() + clockOffsetRef.current);
+        setNowMs(Date.now());
         writeCachedTelemetry(data);
       }
     } catch {
@@ -92,13 +90,14 @@ export function useSantaTelemetry() {
     }
   }, [fetchTelemetry, initialCached]);
 
-  // 1 Hz tick synced to server clock (smooth for Smart TVs) + chunk rotation with cooldown
+  // 1 Hz real-time UTC clock + lookahead 15-minute chunk rotation (zero freeze at chunk boundaries)
   useEffect(() => {
     const id = window.setInterval(() => {
-      const synced = Date.now() + clockOffsetRef.current;
-      setNowMs(synced);
-      if (synced >= chunkEndRef.current - 10_000) {
-        fetchTelemetry(false);
+      const now = Date.now();
+      setNowMs(now);
+      if (now >= chunkEndRef.current - 5_000) {
+        const nextTargetMs = Math.max(now + 10_000, chunkEndRef.current + 1_000);
+        fetchTelemetry(false, nextTargetMs);
       }
     }, TICK_INTERVAL_MS);
     return () => window.clearInterval(id);
