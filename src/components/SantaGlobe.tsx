@@ -113,8 +113,20 @@ export function SantaGlobe({
   const readyRef = useRef(false);
   const lastStopSigRef = useRef<string>('');
   const lastRouteUpdateRef = useRef<number>(0);
-  const lastEaseAtRef = useRef<number>(0);
   const wasFollowingRef = useRef<boolean>(followSanta);
+  const glideRef = useRef<{
+    fromLng: number;
+    fromLat: number;
+    toLng: number;
+    toLat: number;
+    startMs: number;
+  }>({
+    fromLng: telemetry.lng,
+    fromLat: telemetry.lat,
+    toLng: telemetry.lng,
+    toLat: telemetry.lat,
+    startMs: performance.now(),
+  });
   const onInteractRef = useRef(onUserInteract);
   onInteractRef.current = onUserInteract;
   const onSelectStopRef = useRef(onSelectStop);
@@ -350,7 +362,24 @@ export function SantaGlobe({
     mapRef.current = map;
     markerRef.current = marker;
 
+    let rafId = 0;
+    const animateMarker = (now: number) => {
+      if (document.visibilityState === 'visible') {
+        const g = glideRef.current;
+        const t = Math.min(1, Math.max(0, (now - g.startMs) / 1000));
+        let dLng = g.toLng - g.fromLng;
+        if (dLng > 180) dLng -= 360;
+        else if (dLng < -180) dLng += 360;
+        const lng = g.fromLng + dLng * t;
+        const lat = g.fromLat + (g.toLat - g.fromLat) * t;
+        marker.setLngLat([lng, lat]);
+      }
+      rafId = window.requestAnimationFrame(animateMarker);
+    };
+    rafId = window.requestAnimationFrame(animateMarker);
+
     return () => {
+      window.cancelAnimationFrame(rafId);
       readyRef.current = false;
       popup.remove();
       marker.remove();
@@ -383,10 +412,37 @@ export function SantaGlobe({
   }, [focusStop]);
 
   useEffect(() => {
-    const marker = markerRef.current;
-    if (marker) {
-      marker.setLngLat([telemetry.lng, telemetry.lat]);
+    const prev = glideRef.current;
+    const nowPerf = performance.now();
+    const prevT = Math.min(1, Math.max(0, (nowPerf - prev.startMs) / 1000));
+    let dLng = prev.toLng - prev.fromLng;
+    if (dLng > 180) dLng -= 360;
+    else if (dLng < -180) dLng += 360;
+
+    const curLng = prev.fromLng + dLng * prevT;
+    const curLat = prev.fromLat + (prev.toLat - prev.fromLat) * prevT;
+
+    // If jump is tiny or first load, snap cleanly; otherwise glide over 1s
+    const dist = Math.hypot(telemetry.lng - curLng, telemetry.lat - curLat);
+    if (dist > 25 && dist < 330) {
+      glideRef.current = {
+        fromLng: telemetry.lng,
+        fromLat: telemetry.lat,
+        toLng: telemetry.lng,
+        toLat: telemetry.lat,
+        startMs: nowPerf,
+      };
+      markerRef.current?.setLngLat([telemetry.lng, telemetry.lat]);
+    } else {
+      glideRef.current = {
+        fromLng: curLng,
+        fromLat: curLat,
+        toLng: telemetry.lng,
+        toLat: telemetry.lat,
+        startMs: nowPerf,
+      };
     }
+
     if (arrowRef.current) {
       arrowRef.current.style.transform = `rotate(${Math.round(telemetry.heading)}deg)`;
     }
@@ -486,17 +542,23 @@ export function SantaGlobe({
 
     if (followSanta) {
       const resumedFollow = !wasFollowingRef.current;
-      if (resumedFollow || now - lastEaseAtRef.current >= 2500) {
-        lastEaseAtRef.current = now;
+      if (resumedFollow) {
+        map.flyTo({
+          center: [telemetry.lng, telemetry.lat],
+          zoom: Math.max(map.getZoom(), 4.1),
+          pitch: is3D ? 30 : 0,
+          duration: 850,
+        });
+      } else {
         map.easeTo({
           center: [telemetry.lng, telemetry.lat],
-          duration: resumedFollow ? 700 : 1200,
+          duration: 980,
           easing: (t) => t,
         });
       }
     }
     wasFollowingRef.current = followSanta;
-  }, [telemetry, followSanta]);
+  }, [telemetry, followSanta, is3D]);
 
   return (
     <div className="map-stage">
@@ -541,7 +603,15 @@ export function SantaGlobe({
         <button
           type="button"
           className={`rail-btn ${followSanta ? 'is-active' : ''}`}
-          onClick={onFollowClick}
+          onClick={() => {
+            onFollowClick();
+            mapRef.current?.flyTo({
+              center: [telemetry.lng, telemetry.lat],
+              zoom: Math.max(mapRef.current.getZoom(), 4.1),
+              pitch: is3D ? 30 : 0,
+              duration: 750,
+            });
+          }}
           aria-label="Centrar en Santa"
           aria-pressed={followSanta}
           title="Centrar en Santa"
