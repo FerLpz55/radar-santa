@@ -1,4 +1,4 @@
-import { Menu, Navigation, TreePine, Volume2, VolumeX, X } from 'lucide-react';
+import { Menu, Music, Navigation, TreePine, X } from 'lucide-react';
 
 interface TopBarProps {
   mobileMenuOpen: boolean;
@@ -41,11 +41,11 @@ export function TopBar({
           type="button"
           className={`music-toggle-btn ${musicPlaying ? 'is-playing' : ''}`}
           onClick={onToggleMusic}
-          aria-label={musicPlaying ? 'Silenciar música navideña' : 'Reproducir música navideña'}
+          aria-label={musicPlaying ? 'Ocultar reproductor de Spotify' : 'Escuchar Last Christmas en Spotify'}
           aria-pressed={musicPlaying}
-          title={musicPlaying ? 'Silenciar música' : 'Música navideña'}
+          title={musicPlaying ? 'Ocultar Spotify' : 'Last Christmas (Spotify)'}
         >
-          {musicPlaying ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+          <Music size={15} aria-hidden="true" />
         </button>
 
         {followSanta ? (

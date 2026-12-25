@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { SantaGlobe } from './components/SantaGlobe';
 import { useSantaTelemetry } from './telemetry/useSantaTelemetry';
 import { useCityPhotos } from './telemetry/useCityPhotos';
-import { holidayMusic } from './audio/holidayMusic';
 import type { CzmlStop } from './telemetry/types';
+
+const SPOTIFY_EMBED_URL =
+  'https://open.spotify.com/embed/track/2FRnf9qhLbvw8fu4IBXx78?utm_source=generator&theme=0';
 
 export function App() {
   const { telemetry } = useSantaTelemetry();
@@ -14,14 +16,10 @@ export function App() {
   const [followSanta, setFollowSanta] = useState(true);
   const [selectedStop, setSelectedStop] = useState<CzmlStop | null>(null);
   const [focusStop, setFocusStop] = useState<CzmlStop | null>(null);
-  const [musicPlaying, setMusicPlaying] = useState(false);
-
-  useEffect(() => {
-    return () => holidayMusic.stop();
-  }, []);
+  const [musicOpen, setMusicOpen] = useState(false);
 
   const handleToggleMusic = useCallback(() => {
-    setMusicPlaying(holidayMusic.toggle());
+    setMusicOpen((v) => !v);
   }, []);
 
   const recentStops = useMemo(
@@ -54,7 +52,7 @@ export function App() {
       <TopBar
         mobileMenuOpen={mobileMenuOpen}
         followSanta={followSanta}
-        musicPlaying={musicPlaying}
+        musicPlaying={musicOpen}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         onCenterSanta={handleReturnToSanta}
         onToggleMusic={handleToggleMusic}
@@ -81,6 +79,19 @@ export function App() {
           onFollowClick={handleReturnToSanta}
           onSelectStop={handleSelectStop}
         />
+
+        {musicOpen && (
+          <div className="spotify-dock" role="region" aria-label="Reproductor de Spotify: Last Christmas">
+            <iframe
+              title="Last Christmas — Wham! en Spotify"
+              src={SPOTIFY_EMBED_URL}
+              width="300"
+              height="80"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            />
+          </div>
+        )}
       </main>
     </div>
   );
