@@ -1,13 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { SantaGlobe } from './components/SantaGlobe';
 import { useSantaTelemetry } from './telemetry/useSantaTelemetry';
 import { useCityPhotos } from './telemetry/useCityPhotos';
+import { chiptunePlayer } from './audio/chiptunePlayer';
 import type { CzmlStop } from './telemetry/types';
-
-const SPOTIFY_EMBED_URL =
-  'https://open.spotify.com/embed/track/2FRnf9qhLbvw8fu4IBXx78?utm_source=generator&theme=0';
 
 export function App() {
   const { telemetry } = useSantaTelemetry();
@@ -16,10 +14,32 @@ export function App() {
   const [followSanta, setFollowSanta] = useState(true);
   const [selectedStop, setSelectedStop] = useState<CzmlStop | null>(null);
   const [focusStop, setFocusStop] = useState<CzmlStop | null>(null);
-  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const userToggledRef = useRef(false);
+
+  // Unlock 8-bit background music on first user interaction unless explicitly muted
+  useEffect(() => {
+    const startOnGesture = () => {
+      if (userToggledRef.current) return;
+      if (chiptunePlayer.start()) {
+        setMusicPlaying(true);
+      }
+      window.removeEventListener('pointerdown', startOnGesture);
+      window.removeEventListener('keydown', startOnGesture);
+    };
+
+    window.addEventListener('pointerdown', startOnGesture, { once: true });
+    window.addEventListener('keydown', startOnGesture, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', startOnGesture);
+      window.removeEventListener('keydown', startOnGesture);
+      chiptunePlayer.stop();
+    };
+  }, []);
 
   const handleToggleMusic = useCallback(() => {
-    setMusicOpen((v) => !v);
+    userToggledRef.current = true;
+    setMusicPlaying(chiptunePlayer.toggle());
   }, []);
 
   const recentStops = useMemo(
@@ -52,7 +72,7 @@ export function App() {
       <TopBar
         mobileMenuOpen={mobileMenuOpen}
         followSanta={followSanta}
-        musicPlaying={musicOpen}
+        musicPlaying={musicPlaying}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         onCenterSanta={handleReturnToSanta}
         onToggleMusic={handleToggleMusic}
@@ -79,19 +99,6 @@ export function App() {
           onFollowClick={handleReturnToSanta}
           onSelectStop={handleSelectStop}
         />
-
-        {musicOpen && (
-          <div className="spotify-dock" role="region" aria-label="Reproductor de Spotify: Last Christmas">
-            <iframe
-              title="Last Christmas — Wham! en Spotify"
-              src={SPOTIFY_EMBED_URL}
-              width="300"
-              height="80"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              loading="lazy"
-            />
-          </div>
-        )}
       </main>
     </div>
   );
