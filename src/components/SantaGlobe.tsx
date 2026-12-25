@@ -175,14 +175,18 @@ export function SantaGlobe({
     });
     popupRef.current = popup;
 
-    const disableFollow = () => onInteractRef.current();
+    const disableFollow = (e?: { originalEvent?: Event }) => {
+      if (e?.originalEvent) onInteractRef.current();
+    };
     map.on('dragstart', disableFollow);
     map.on('rotatestart', disableFollow);
     map.on('pitchstart', disableFollow);
     map.on('wheel', disableFollow);
     map.on('touchstart', disableFollow);
-    map.on('rotateend', () => {
-      cameraBearingRef.current = map.getBearing();
+    map.on('rotateend', (e) => {
+      if (e?.originalEvent) {
+        cameraBearingRef.current = map.getBearing();
+      }
     });
 
     map.on('load', () => {
