@@ -30,9 +30,8 @@ export function TopBar({
           {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
 
-        <div className="topbar-brand">
+        <div className="topbar-brand" aria-label="Radar Santa">
           <TreePine size={20} className="brand-pine" aria-hidden="true" />
-          <h1 className="brand-name">Radar Santa</h1>
         </div>
       </div>
 
@@ -48,12 +47,7 @@ export function TopBar({
           {musicPlaying ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
         </button>
 
-        {followSanta ? (
-          <span className="live-status" aria-label="Transmisión en vivo activa">
-            <span className="live-dot" aria-hidden="true" />
-            <span>En vivo</span>
-          </span>
-        ) : (
+        {!followSanta && (
           <button
             type="button"
             className="return-live-pill"

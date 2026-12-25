@@ -141,6 +141,14 @@ export function Sidebar({
                   style={{ width: `${progressPct.toFixed(1)}%` }}
                 />
               </div>
+              <div className="flight-telemetry tabular-nums" aria-live="off">
+                <span>
+                  Velocidad <strong>{numberFmt.format(telemetry.speedKmh)} km/h</strong>
+                </span>
+                <span>
+                  Altitud <strong>{numberFmt.format(telemetry.altitudeFt)} ft</strong>
+                </span>
+              </div>
             </div>
           </section>
         )}

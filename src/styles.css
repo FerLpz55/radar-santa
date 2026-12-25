@@ -433,6 +433,20 @@ body,
   transition: width 350ms linear;
 }
 
+.flight-telemetry {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.flight-telemetry strong {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
 /* Inspected City Detail */
 .city-desc {
   margin: 0 0 6px;

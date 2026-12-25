@@ -114,6 +114,7 @@ export function SantaGlobe({
   const lastStopSigRef = useRef<string>('');
   const lastRouteUpdateRef = useRef<number>(0);
   const wasFollowingRef = useRef<boolean>(followSanta);
+  const cameraBearingRef = useRef<number>(0);
   const glideRef = useRef<{
     fromLng: number;
     fromLat: number;
@@ -146,8 +147,8 @@ export function SantaGlobe({
       container: containerRef.current,
       style: GLOBE_STYLE,
       center: [telemetry.lng, telemetry.lat],
-      zoom: 4.1,
-      pitch: 30,
+      zoom: 4.8,
+      pitch: 52,
       bearing: 0,
       attributionControl: false,
       fadeDuration: 0,
@@ -395,7 +396,12 @@ export function SantaGlobe({
     if (!map || !readyRef.current) return;
     try {
       map.setProjection({ type: is3D ? 'globe' : 'mercator' });
-      map.easeTo({ pitch: is3D ? 30 : 0, duration: 400 });
+      map.easeTo({
+        pitch: is3D ? 52 : 0,
+        bearing: is3D ? cameraBearingRef.current : 0,
+        padding: is3D ? { top: 90, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 },
+        duration: 500,
+      });
     } catch {
       // ignore
     }
@@ -541,17 +547,34 @@ export function SantaGlobe({
     }
 
     if (followSanta) {
+      // Gently align 3D chase camera bearing with Santa's heading when cruising
+      if (is3D && telemetry.speedKmh > 120) {
+        let diff = ((telemetry.heading - cameraBearingRef.current + 540) % 360) - 180;
+        cameraBearingRef.current = (cameraBearingRef.current + diff * 0.14 + 360) % 360;
+      }
+
+      const targetPitch = is3D ? 52 : 0;
+      const targetBearing = is3D ? cameraBearingRef.current : 0;
+      const targetPadding = is3D
+        ? { top: 90, bottom: 0, left: 0, right: 0 }
+        : { top: 0, bottom: 0, left: 0, right: 0 };
+
       const resumedFollow = !wasFollowingRef.current;
       if (resumedFollow) {
         map.flyTo({
           center: [telemetry.lng, telemetry.lat],
-          zoom: Math.max(map.getZoom(), 4.1),
-          pitch: is3D ? 30 : 0,
-          duration: 850,
+          zoom: Math.max(map.getZoom(), is3D ? 4.8 : 4.1),
+          pitch: targetPitch,
+          bearing: targetBearing,
+          padding: targetPadding,
+          duration: 900,
         });
       } else {
         map.easeTo({
           center: [telemetry.lng, telemetry.lat],
+          pitch: targetPitch,
+          bearing: targetBearing,
+          padding: targetPadding,
           duration: 980,
           easing: (t) => t,
         });
@@ -607,8 +630,10 @@ export function SantaGlobe({
             onFollowClick();
             mapRef.current?.flyTo({
               center: [telemetry.lng, telemetry.lat],
-              zoom: Math.max(mapRef.current.getZoom(), 4.1),
-              pitch: is3D ? 30 : 0,
+              zoom: Math.max(mapRef.current.getZoom(), is3D ? 4.8 : 4.1),
+              pitch: is3D ? 52 : 0,
+              bearing: is3D ? cameraBearingRef.current : 0,
+              padding: is3D ? { top: 90, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 },
               duration: 750,
             });
           }}
