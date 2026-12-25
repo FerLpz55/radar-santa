@@ -165,24 +165,30 @@ export async function fetchCityPhotoClient(rawTitle: string): Promise<CityPhoto>
   const key = rawTitle.trim();
   const shortTitle = key.split(',')[0].trim();
 
-  const [enFull, rawEs] = await Promise.all([
-    fetchWikiSummaryCors('en', key),
-    fetchWikiSummaryCors('es', shortTitle),
-  ]);
-
-  let summary =
-    enFull ?? (shortTitle !== key ? await fetchWikiSummaryCors('en', shortTitle) : null);
-
-  // Only accept Spanish summary if it represents a geographic place (`coordinates`),
-  // preventing homonyms such as "Paris" (Trojan prince) instead of "París" (city).
+  // Fetch Spanish summary first (1 request) — if it's a valid geographic place with a photo, skip English!
+  const rawEs = await fetchWikiSummaryCors('es', shortTitle);
   const esSummary = rawEs?.coordinates ? rawEs : null;
-  if (esSummary && (!summary || !summary.thumbnail?.source)) {
-    summary = esSummary;
+  const esImage = esSummary?.thumbnail?.source ?? esSummary?.originalimage?.source ?? null;
+
+  if (esSummary && esImage && esSummary.extract) {
+    return {
+      key,
+      title: esSummary.title ?? key.replace(/_/g, ' '),
+      description: esSummary.description ?? '',
+      extract: esSummary.extract,
+      imageUrl: esImage,
+      pageUrl: esSummary.content_urls?.desktop?.page ?? null,
+    };
+  }
+
+  let summary = await fetchWikiSummaryCors('en', key);
+  if (!summary && shortTitle !== key) {
+    summary = await fetchWikiSummaryCors('en', shortTitle);
   }
 
   const imageUrl =
+    esImage ??
     summary?.thumbnail?.source ??
-    esSummary?.thumbnail?.source ??
     summary?.originalimage?.source ??
     null;
 

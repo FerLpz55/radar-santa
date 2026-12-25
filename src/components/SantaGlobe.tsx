@@ -27,7 +27,7 @@ const GLOBE_STYLE: maplibregl.StyleSpecification = {
       ],
       tileSize: 256,
       attribution: 'Tiles © Esri',
-      maxzoom: 18,
+      maxzoom: 12,
     },
     'esri-labels': {
       type: 'raster',
@@ -36,7 +36,7 @@ const GLOBE_STYLE: maplibregl.StyleSpecification = {
       ],
       tileSize: 256,
       attribution: '© Esri',
-      maxzoom: 18,
+      maxzoom: 12,
     },
   },
   layers: [
@@ -96,6 +96,10 @@ export function SantaGlobe({
   const arrowRef = useRef<HTMLElement | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const readyRef = useRef(false);
+  const lastStopSigRef = useRef<string>('');
+  const lastRouteUpdateRef = useRef<number>(0);
+  const lastEaseAtRef = useRef<number>(0);
+  const wasFollowingRef = useRef<boolean>(followSanta);
   const onInteractRef = useRef(onUserInteract);
   onInteractRef.current = onUserInteract;
   const onSelectStopRef = useRef(onSelectStop);
@@ -119,6 +123,9 @@ export function SantaGlobe({
       pitch: 30,
       bearing: 0,
       attributionControl: false,
+      fadeDuration: 0,
+      maxTileCacheSize: 48,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
     });
 
     map.addControl(
@@ -340,89 +347,105 @@ export function SantaGlobe({
     const visited = telemetry.visitedStops;
     const RECENT_COUNT = 8;
     const splitIdx = Math.max(0, visited.length - RECENT_COUNT);
+    const lastId = visited[visited.length - 1]?.id;
+    const nextId = telemetry.nextStop?.id;
+    const stopSig = `${visited.length}:${lastId ?? ''}:${nextId ?? ''}:${telemetry.allStops.length}`;
+    const stopsChanged = stopSig !== lastStopSigRef.current;
 
-    const olderPoints = visited.slice(0, splitIdx + 1).map((s) => ({ lat: s.lat, lng: s.lng }));
-    const olderSrc = map.getSource('route-older') as GeoJSONSource | undefined;
-    olderSrc?.setData({
-      type: 'FeatureCollection',
-      features: buildGreatCircleSegments(olderPoints, 3).map((coords) => ({
-        type: 'Feature',
-        properties: {},
-        geometry: { type: 'LineString', coordinates: coords },
-      })),
-    });
+    if (stopsChanged) {
+      lastStopSigRef.current = stopSig;
 
-    const recentPoints = [
-      ...visited.slice(splitIdx).map((s) => ({ lat: s.lat, lng: s.lng })),
-      { lat: telemetry.lat, lng: telemetry.lng },
-    ];
-    const recentSrc = map.getSource('route-recent') as GeoJSONSource | undefined;
-    recentSrc?.setData({
-      type: 'FeatureCollection',
-      features: buildGreatCircleSegments(recentPoints, 5).map((coords) => ({
-        type: 'Feature',
-        properties: {},
-        geometry: { type: 'LineString', coordinates: coords },
-      })),
-    });
-
-    // Forward dashed arc to next stop
-    const nextSrc = map.getSource('route-next') as GeoJSONSource | undefined;
-    if (telemetry.nextStop) {
-      const nextSegs = buildGreatCircleSegments(
-        [
-          { lat: telemetry.lat, lng: telemetry.lng },
-          { lat: telemetry.nextStop.lat, lng: telemetry.nextStop.lng },
-        ],
-        10
-      );
-      nextSrc?.setData({
+      const olderPoints = visited.slice(0, splitIdx + 1).map((s) => ({ lat: s.lat, lng: s.lng }));
+      const olderSrc = map.getSource('route-older') as GeoJSONSource | undefined;
+      olderSrc?.setData({
         type: 'FeatureCollection',
-        features: nextSegs.map((coords) => ({
+        features: buildGreatCircleSegments(olderPoints, 3).map((coords) => ({
           type: 'Feature',
           properties: {},
           geometry: { type: 'LineString', coordinates: coords },
         })),
       });
-    } else {
-      nextSrc?.setData({ type: 'FeatureCollection', features: [] });
-    }
 
-    const recentIds = new Set(visited.slice(splitIdx).map((s) => s.id));
-    const visitedIds = new Set(visited.map((s) => s.id));
-    const lastId = visited[visited.length - 1]?.id;
-    const nextId = telemetry.nextStop?.id;
+      const recentIds = new Set(visited.slice(splitIdx).map((s) => s.id));
+      const visitedIds = new Set(visited.map((s) => s.id));
 
-    const stopsSrc = map.getSource('stops') as GeoJSONSource | undefined;
-    stopsSrc?.setData({
-      type: 'FeatureCollection',
-      features: telemetry.allStops.map((stop) => ({
-        type: 'Feature',
-        properties: {
-          id: stop.id,
-          name: stop.name,
-          tier:
-            stop.id === nextId
-              ? 'next'
-              : stop.id === lastId
-                ? 'last'
-                : recentIds.has(stop.id)
-                  ? 'recent'
-                  : visitedIds.has(stop.id)
-                    ? 'visited'
-                    : 'upcoming',
-        },
-        geometry: { type: 'Point', coordinates: [stop.lng, stop.lat] },
-      })),
-    });
-
-    if (followSanta) {
-      map.easeTo({
-        center: [telemetry.lng, telemetry.lat],
-        duration: 450,
-        easing: (t) => t,
+      const stopsSrc = map.getSource('stops') as GeoJSONSource | undefined;
+      stopsSrc?.setData({
+        type: 'FeatureCollection',
+        features: telemetry.allStops.map((stop) => ({
+          type: 'Feature',
+          properties: {
+            id: stop.id,
+            name: stop.name,
+            tier:
+              stop.id === nextId
+                ? 'next'
+                : stop.id === lastId
+                  ? 'last'
+                  : recentIds.has(stop.id)
+                    ? 'recent'
+                    : visitedIds.has(stop.id)
+                      ? 'visited'
+                      : 'upcoming',
+          },
+          geometry: { type: 'Point', coordinates: [stop.lng, stop.lat] },
+        })),
       });
     }
+
+    const now = Date.now();
+    if (stopsChanged || now - lastRouteUpdateRef.current >= 2000) {
+      lastRouteUpdateRef.current = now;
+
+      const recentPoints = [
+        ...visited.slice(splitIdx).map((s) => ({ lat: s.lat, lng: s.lng })),
+        { lat: telemetry.lat, lng: telemetry.lng },
+      ];
+      const recentSrc = map.getSource('route-recent') as GeoJSONSource | undefined;
+      recentSrc?.setData({
+        type: 'FeatureCollection',
+        features: buildGreatCircleSegments(recentPoints, 5).map((coords) => ({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: coords },
+        })),
+      });
+
+      // Forward dashed arc to next stop
+      const nextSrc = map.getSource('route-next') as GeoJSONSource | undefined;
+      if (telemetry.nextStop) {
+        const nextSegs = buildGreatCircleSegments(
+          [
+            { lat: telemetry.lat, lng: telemetry.lng },
+            { lat: telemetry.nextStop.lat, lng: telemetry.nextStop.lng },
+          ],
+          8
+        );
+        nextSrc?.setData({
+          type: 'FeatureCollection',
+          features: nextSegs.map((coords) => ({
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: coords },
+          })),
+        });
+      } else {
+        nextSrc?.setData({ type: 'FeatureCollection', features: [] });
+      }
+    }
+
+    if (followSanta) {
+      const resumedFollow = !wasFollowingRef.current;
+      if (resumedFollow || now - lastEaseAtRef.current >= 2500) {
+        lastEaseAtRef.current = now;
+        map.easeTo({
+          center: [telemetry.lng, telemetry.lat],
+          duration: resumedFollow ? 700 : 1200,
+          easing: (t) => t,
+        });
+      }
+    }
+    wasFollowingRef.current = followSanta;
   }, [telemetry, followSanta]);
 
   return (

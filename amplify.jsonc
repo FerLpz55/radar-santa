@@ -1,0 +1,12 @@
+{
+  // AWS Amplify Gen 3 — configuración de despliegue (sitio estático Vite + React)
+  "name": "radar-santa",
+  "deploy": {
+    // .npmrc (include=optional) garantiza los binarios Linux de Rollup/esbuild
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Sirve index.html para rutas sin extensión (los assets faltantes siguen dando 404)
+  "spa_fallback": "/index.html"
+}

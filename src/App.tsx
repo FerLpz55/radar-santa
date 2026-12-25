@@ -19,7 +19,7 @@ export function App() {
     [telemetry.visitedStops]
   );
 
-  const { getPhoto } = useCityPhotos(recentStops);
+  const { getPhoto } = useCityPhotos(recentStops, selectedStop);
 
   const handleUserInteract = useCallback(() => {
     setFollowSanta(false);
