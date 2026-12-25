@@ -1,0 +1,752 @@
+:root {
+  color-scheme: light;
+  --target-size: 28px;
+  --pine-dark: #134e2a;
+  --pine-mid: #188038;
+  --crimson: #d93025;
+  --crimson-hover: #b3261e;
+  --neutral-bar: #525866;
+  --snow: #fcfbf8;
+  --white: #ffffff;
+  --border: #e6e2da;
+  --ink: #202124;
+  --ink-secondary: #4a4f55;
+  --ink-muted: #6c727a;
+  --font-sans: 'Roboto', Arial, sans-serif;
+  --font-festive: 'Lobster', Georgia, cursive;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #0b1822;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(button, a) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:where(p) {
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Clean Editorial Snow-Ivory Topbar: Brand Left, Live Next Stop Right */
+.topbar {
+  min-block-size: 52px;
+  flex-shrink: 0;
+  background: var(--snow);
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  padding: 6px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 25;
+}
+
+.topbar-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mobile-drawer-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-secondary);
+  place-items: center;
+  cursor: pointer;
+}
+
+.mobile-drawer-btn:hover {
+  background: rgba(19, 78, 42, 0.08);
+  color: var(--ink);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-pine {
+  color: var(--pine-mid);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  margin: 0;
+  font-family: var(--font-festive);
+  font-size: 1.52rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--crimson);
+}
+
+/* Right side of topbar: calm live indicator or contextual return button */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--crimson);
+  box-shadow: 0 0 0 3px rgba(217, 48, 37, 0.16);
+  flex-shrink: 0;
+  animation: gentle-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes gentle-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Contextual action: only shown when user pans away from Santa */
+.return-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.return-live-pill:hover {
+  background: var(--crimson-hover);
+}
+
+/* Workspace: Permanent Left Sidebar on Desktop + Full Map */
+.workspace {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 324px;
+  flex-shrink: 0;
+  background: var(--snow);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 15;
+}
+
+/* Unobstructed edge-to-edge city photograph */
+.sidebar-hero {
+  position: relative;
+  height: 196px;
+  flex-shrink: 0;
+  background: var(--pine-dark);
+  overflow: hidden;
+}
+
+.sidebar-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sidebar-hero-fallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, var(--pine-dark), var(--pine-mid));
+}
+
+.sidebar-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(14, 22, 19, 0.84) 0%,
+    rgba(14, 22, 19, 0.32) 48%,
+    transparent 100%
+  );
+}
+
+.sidebar-hero-caption {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 14px;
+  color: #ffffff;
+}
+
+.hero-eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.hero-city {
+  margin: 0;
+  font-family: var(--font-festive);
+  font-size: 1.85rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.hero-country {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Festive Google-Santa-Tracker-inspired Arrival Callout */
+.arrival-banner {
+  flex-shrink: 0;
+  background: #179b48;
+  color: #ffffff;
+  padding: 13px 18px 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arrival-dest {
+  min-inline-size: 0;
+}
+
+.arrival-kicker {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.86);
+  white-space: nowrap;
+}
+
+.arrival-city {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-festive);
+  font-size: 1.48rem;
+  font-weight: 400;
+  line-height: 1.12;
+  color: #ffffff;
+}
+
+.arrival-city span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrival-arrow {
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.arrival-timer {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.arrival-clock {
+  display: block;
+  font-size: 1.48rem;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+/* Sidebar body: pure whitespace grouping, ZERO noisy divider lines */
+.sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: #d4cfc6 transparent;
+}
+
+.sidebar-section {
+  padding: 18px 18px 8px;
+}
+
+.stops-section {
+  padding-top: 14px;
+  padding-bottom: 18px;
+  flex: 1;
+}
+
+.gifts-highlight {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gifts-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.gifts-total {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  line-height: 1.12;
+}
+
+.kpi-icon-red {
+  color: var(--crimson);
+}
+
+.progress-block {
+  margin-top: 14px;
+}
+
+.progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-bottom: 7px;
+}
+
+.progress-head strong {
+  color: var(--ink-secondary);
+}
+
+.progress-rail {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: #e6e3dd;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--neutral-bar);
+  transition: width 350ms linear;
+}
+
+/* Inspected City Detail */
+.city-desc {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--pine-mid);
+}
+
+.city-extract {
+  margin: 0 0 15px;
+  font-size: 0.85rem;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+}
+
+.city-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--crimson);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: var(--crimson-hover);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-secondary:hover {
+  background: #f3efe7;
+  color: var(--ink);
+}
+
+/* Connected Route Timeline (High Data-Ink Ratio: no repeated MapPin clutter) */
+.section-heading {
+  margin: 0 0 12px;
+  font-family: var(--font-festive);
+  font-size: 1.24rem;
+  font-weight: 400;
+  color: var(--pine-dark);
+}
+
+.stops-timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stops-timeline::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 14px;
+  width: 1.5px;
+  background: var(--border);
+  pointer-events: none;
+}
+
+.timeline-entry {
+  position: relative;
+}
+
+.stop-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.stop-item:hover {
+  background: rgba(19, 78, 42, 0.06);
+  color: var(--ink);
+}
+
+.stop-item.is-selected {
+  background: rgba(217, 48, 37, 0.08);
+}
+
+.timeline-node {
+  position: relative;
+  z-index: 1;
+  margin-top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--snow);
+  border: 2px solid #9aa0a6;
+  flex-shrink: 0;
+}
+
+.timeline-node.is-latest {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 3px rgba(217, 48, 37, 0.16);
+}
+
+.stop-item.is-selected .timeline-node:not(.is-latest) {
+  border-color: var(--crimson);
+  background: var(--crimson);
+}
+
+.stop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.stop-city {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.stop-item.is-selected .stop-city {
+  color: var(--crimson);
+  font-weight: 700;
+}
+
+.stop-country {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
+/* Map Stage */
+.map-stage {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  height: 100%;
+  background: #0b1822;
+}
+
+.globe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.snow-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background-image:
+    radial-gradient(2px 2px at 14% 20%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 42% 14%, rgba(255, 255, 255, 0.36) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 68% 28%, rgba(255, 255, 255, 0.44) 50%, transparent 100%),
+    radial-gradient(2px 2px at 86% 18%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  background-size: 460px 380px;
+  animation: snow-drift 20s linear infinite;
+  opacity: 0.48;
+}
+
+@keyframes snow-drift {
+  0% { background-position: 0 0; }
+  100% { background-position: 56px 380px; }
+}
+
+/* Cohesive Spatial Camera Control Cluster (Top-Right) */
+.map-rail {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: rgba(252, 251, 248, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.rail-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.rail-mode {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.rail-btn + .rail-btn {
+  border-top: 1px solid var(--border);
+}
+
+.rail-btn:hover {
+  background: rgba(19, 78, 42, 0.07);
+}
+
+.rail-btn.is-active {
+  color: var(--crimson);
+}
+
+:where(.rail-btn, .return-live-pill, .btn-primary, .btn-secondary, .stop-item, .mobile-drawer-btn):focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: -2px;
+}
+
+/* Clean directional beacon marker */
+.santa-beacon {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.beacon-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: rgba(217, 48, 37, 0.22);
+  animation: pulse 2s ease-out infinite;
+}
+
+.beacon-core {
+  position: relative;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--crimson);
+  border: 2.2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+  display: grid;
+  place-items: center;
+  transition: transform 250ms linear;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.65); opacity: 0.95; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+.stop-tooltip .maplibregl-popup-content {
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.maplibregl-ctrl-bottom-right {
+  right: 12px !important;
+  bottom: 10px !important;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background: rgba(252, 251, 248, 0.85) !important;
+  color: var(--ink-secondary) !important;
+  border-radius: 6px !important;
+}
+
+/* Responsive Mobile Drawer Adaptation */
+@media (max-width: 720px) {
+  .hide-sm {
+    display: none;
+  }
+  .topbar {
+    padding: 6px 12px;
+  }
+  .mobile-drawer-btn {
+    display: grid;
+  }
+  .flight-city {
+    max-inline-size: 120px;
+  }
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(320px, 88vw);
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.32);
+    transform: translateX(-100%);
+    transition: transform 220ms ease;
+  }
+  .sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+}
