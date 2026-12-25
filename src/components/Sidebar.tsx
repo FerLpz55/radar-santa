@@ -167,7 +167,9 @@ export function Sidebar({
                     <span
                       className={`timeline-node ${idx === 0 ? 'is-latest' : ''}`}
                       aria-hidden="true"
-                    />
+                    >
+                      <Gift size={13} strokeWidth={2.2} />
+                    </span>
                     <span className="stop-copy">
                       <span className="stop-city">{parts.city}</span>
                       {parts.country && (

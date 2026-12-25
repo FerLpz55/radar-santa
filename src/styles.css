@@ -530,24 +530,25 @@ body,
 .timeline-node {
   position: relative;
   z-index: 1;
-  margin-top: 5px;
-  width: 9px;
-  height: 9px;
+  margin-top: 2px;
+  margin-left: -4px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--snow);
-  border: 2px solid #9aa0a6;
+  color: var(--crimson);
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
 }
 
 .timeline-node.is-latest {
-  background: var(--crimson);
-  border-color: var(--crimson);
-  box-shadow: 0 0 0 3px rgba(217, 48, 37, 0.16);
+  background: #fde8e6;
+  box-shadow: 0 0 0 3px rgba(217, 48, 37, 0.14);
 }
 
 .stop-item.is-selected .timeline-node:not(.is-latest) {
-  border-color: var(--crimson);
-  background: var(--crimson);
+  background: #fde8e6;
 }
 
 .stop-copy {
