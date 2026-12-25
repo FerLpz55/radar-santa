@@ -27,7 +27,7 @@ const GLOBE_STYLE: maplibregl.StyleSpecification = {
       ],
       tileSize: 256,
       attribution: 'Tiles © Esri',
-      maxzoom: 12,
+      maxzoom: 18,
     },
     'esri-labels': {
       type: 'raster',
@@ -36,7 +36,7 @@ const GLOBE_STYLE: maplibregl.StyleSpecification = {
       ],
       tileSize: 256,
       attribution: '© Esri',
-      maxzoom: 12,
+      maxzoom: 18,
     },
   },
   layers: [
@@ -125,7 +125,7 @@ export function SantaGlobe({
       attributionControl: false,
       fadeDuration: 0,
       maxTileCacheSize: 48,
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
 
     map.addControl(
